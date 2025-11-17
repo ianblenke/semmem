@@ -1,0 +1,41 @@
+[
+  {
+    "number": 123,
+    "title": "Implement JWT authentication",
+    "state": "merged",
+    "draft": false,
+    "user": {
+      "login": "contributor1",
+      "id": 12345
+    },
+    "labels": [
+      {
+        "name": "feature",
+        "color": "a2eeef"
+      },
+      {
+        "name": "security",
+        "color": "d73a4a"
+      }
+    ],
+    "body": "This PR implements the authentication system as specified in docs/specs/auth.md.\n\nImplements #42\nFixes #41\nSee discussion #15 for context.",
+    "created_at": "2024-01-17T10:00:00Z",
+    "updated_at": "2024-01-20T16:00:00Z",
+    "merged_at": "2024-01-20T16:00:00Z",
+    "merged_by": {
+      "login": "maintainer1"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "abc123"
+    },
+    "head": {
+      "ref": "feature/jwt-auth",
+      "sha": "def456"
+    },
+    "additions": 342,
+    "deletions": 28,
+    "changed_files": 15,
+    "html_url": "https://github.com/c360/semstreams/pull/123"
+  }
+]

@@ -1,0 +1,36 @@
+# gqlgen configuration for SemMem GraphQL server
+# See https://gqlgen.com/config/ for full documentation
+
+schema:
+  - schema.graphql
+
+exec:
+  filename: generated.go
+  package: graphql
+
+model:
+  filename: models_gen.go
+  package: graphql
+
+resolver:
+  layout: follow-schema
+  dir: .
+  package: graphql
+  filename_template: "{name}.resolvers.go"
+
+# Autobind tells gqlgen to search for any type names in the schema in these packages
+# If they match it will use them, otherwise it will generate new types
+autobind:
+  - github.com/c360/semmem/output/graphql
+
+# This section declares type mapping to tell gqlgen what Go types to use
+# for GraphQL scalar types and custom types
+models:
+  ID:
+    model:
+      - github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int
+      - github.com/99designs/gqlgen/graphql.Int64
+      - github.com/99designs/gqlgen/graphql.Int32

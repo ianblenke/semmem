@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0",
+  "platform": {
+    "org": "semstreams",
+    "id": "semmem-minimal",
+    "type": "semantic-memory",
+    "region": "local",
+    "instance_id": "semmem-minimal-001",
+    "environment": "test"
+  },
+  "nats": {
+    "urls": ["nats://localhost:4222"]
+  },
+  "services": {
+    "component-manager": {
+      "name": "component-manager",
+      "enabled": true,
+      "config": {}
+    },
+    "metrics": {
+      "name": "metrics",
+      "enabled": false,
+      "config": {}
+    },
+    "message-logger": {
+      "name": "message-logger",
+      "enabled": true,
+      "config": {
+        "buffer_size": 1000,
+        "monitor_subjects": ["semmem.raw.specs", "semmem.entities.spec"],
+        "enable_kv_query": false,
+        "log_level": "DEBUG"
+      }
+    }
+  },
+  "components": {
+    "_comment": "Minimal config for testing: FileWatcher -> SpecProcessor only",
+    "file_watcher_specs": {
+      "type": "input",
+      "name": "file_watcher",
+      "enabled": false,
+      "config": {
+        "ports": {
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "specs_out",
+              "subject": "semmem.raw.specs",
+              "type": "nats",
+              "description": "Raw specification file changes"
+            }
+          ]
+        },
+        "watch_path": "specs/",
+        "patterns": ["*.md"],
+        "recursive": true,
+        "debounce_ms": 500
+      }
+    },
+    "spec_processor": {
+      "type": "processor",
+      "name": "spec",
+      "enabled": false,
+      "config": {
+        "ports": {
+          "inputs": [
+            {
+              "name": "specs_in",
+              "subject": "semmem.raw.specs",
+              "type": "nats",
+              "description": "Raw spec file changes"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "entities_out",
+              "subject": "semmem.entities.spec",
+              "type": "nats",
+              "interface": "semmem.entity.v1",
+              "description": "Parsed spec entities"
+            }
+          ]
+        },
+        "extract_sections": true,
+        "parse_frontmatter": true
+      }
+    }
+  }
+}

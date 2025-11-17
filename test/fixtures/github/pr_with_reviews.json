@@ -1,0 +1,80 @@
+{
+  "number": 123,
+  "title": "Implement JWT authentication",
+  "state": "merged",
+  "draft": false,
+  "user": {
+    "login": "contributor1",
+    "id": 12345
+  },
+  "labels": [
+    {
+      "name": "feature",
+      "color": "a2eeef"
+    },
+    {
+      "name": "security",
+      "color": "d73a4a"
+    }
+  ],
+  "body": "This PR implements the authentication system as specified in docs/specs/auth.md.\n\nImplements #42\nFixes #41\nSee discussion #15 for context.",
+  "created_at": "2024-01-17T10:00:00Z",
+  "updated_at": "2024-01-20T16:00:00Z",
+  "merged_at": "2024-01-20T16:00:00Z",
+  "merged_by": {
+    "login": "maintainer1"
+  },
+  "base": {
+    "ref": "main",
+    "sha": "abc123"
+  },
+  "head": {
+    "ref": "feature/jwt-auth",
+    "sha": "def456"
+  },
+  "additions": 342,
+  "deletions": 28,
+  "changed_files": 15,
+  "html_url": "https://github.com/c360/semstreams/pull/123",
+  "reviews": [
+    {
+      "id": 9876543,
+      "user": {
+        "login": "reviewer1"
+      },
+      "body": "Nice implementation! Just a few minor suggestions in the inline comments.",
+      "state": "CHANGES_REQUESTED",
+      "submitted_at": "2024-01-18T11:00:00Z",
+      "html_url": "https://github.com/c360/semstreams/pull/123#pullrequestreview-9876543"
+    },
+    {
+      "id": 9876544,
+      "user": {
+        "login": "reviewer2"
+      },
+      "body": "LGTM! Great work on following the spec.",
+      "state": "APPROVED",
+      "submitted_at": "2024-01-19T09:00:00Z",
+      "html_url": "https://github.com/c360/semstreams/pull/123#pullrequestreview-9876544"
+    },
+    {
+      "id": 9876545,
+      "user": {
+        "login": "reviewer1"
+      },
+      "body": "Changes look good now. Approved!",
+      "state": "APPROVED",
+      "submitted_at": "2024-01-20T14:00:00Z",
+      "html_url": "https://github.com/c360/semstreams/pull/123#pullrequestreview-9876545"
+    }
+  ],
+  "requested_reviewers": [],
+  "closingIssuesReferences": {
+    "nodes": [
+      {
+        "number": 42,
+        "title": "Implement authentication system"
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "number": 42,
+  "title": "Implement authentication system",
+  "state": "open",
+  "user": {
+    "login": "contributor1",
+    "id": 12345,
+    "type": "User"
+  },
+  "labels": [
+    {
+      "name": "enhancement",
+      "color": "a2eeef"
+    },
+    {
+      "name": "security",
+      "color": "d73a4a"
+    }
+  ],
+  "assignees": [
+    {
+      "login": "maintainer1",
+      "id": 23456
+    }
+  ],
+  "body": "We need to implement the authentication system as described in `docs/specs/auth.md`.\n\n## Implementation Details\n\nImplements docs/specs/auth-spec.md\n\n## References\n\nSee discussion #15 for context.\nBlocks #43",
+  "created_at": "2024-01-15T10:30:00Z",
+  "updated_at": "2024-01-16T14:45:00Z",
+  "closed_at": null,
+  "html_url": "https://github.com/c360/semstreams/issues/42",
+  "repository_url": "https://api.github.com/repos/c360/semstreams"
+}

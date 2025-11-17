@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "task_processor.v1.json",
+  "type": "object",
+  "title": "task_processor Configuration",
+  "description": "Processes spec-kit task checklists and creates GitHub issues",
+  "properties": {},
+  "required": [],
+  "x-component-metadata": {
+    "name": "task_processor",
+    "type": "processor",
+    "protocol": "markdown",
+    "domain": "semmem",
+    "version": "1.0.0"
+  }
+}

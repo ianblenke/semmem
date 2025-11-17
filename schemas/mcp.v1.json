@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "mcp.v1.json",
+  "type": "object",
+  "title": "mcp Configuration",
+  "description": "Model Context Protocol server for AI agent integration (scaffold)",
+  "properties": {},
+  "required": [],
+  "x-component-metadata": {
+    "name": "mcp",
+    "type": "output",
+    "protocol": "stdio",
+    "domain": "semmem",
+    "version": "0.1.0"
+  }
+}

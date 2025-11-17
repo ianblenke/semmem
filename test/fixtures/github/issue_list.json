@@ -1,0 +1,53 @@
+[
+  {
+    "number": 42,
+    "title": "Implement authentication system",
+    "state": "open",
+    "user": {
+      "login": "maintainer1",
+      "id": 12345
+    },
+    "labels": [
+      {
+        "name": "enhancement",
+        "color": "a2eeef"
+      },
+      {
+        "name": "security",
+        "color": "d73a4a"
+      }
+    ],
+    "assignees": [
+      {
+        "login": "maintainer1",
+        "id": 12345
+      }
+    ],
+    "body": "We need to implement the authentication system as described in `docs/specs/auth.md`.\n\nImplements docs/specs/auth-spec.md\n\nSee discussion #15 for context.\nBlocks #43",
+    "created_at": "2024-01-15T10:00:00Z",
+    "updated_at": "2024-01-16T14:30:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/c360/semstreams/issues/42"
+  },
+  {
+    "number": 41,
+    "title": "Fix authentication edge case",
+    "state": "closed",
+    "user": {
+      "login": "contributor1",
+      "id": 67890
+    },
+    "labels": [
+      {
+        "name": "bug",
+        "color": "d73a4a"
+      }
+    ],
+    "assignees": [],
+    "body": "Authentication fails when username contains special characters.",
+    "created_at": "2024-01-10T09:00:00Z",
+    "updated_at": "2024-01-18T16:00:00Z",
+    "closed_at": "2024-01-18T16:00:00Z",
+    "html_url": "https://github.com/c360/semstreams/issues/41"
+  }
+]

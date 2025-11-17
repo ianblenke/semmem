@@ -1,0 +1,717 @@
+{
+  "package": "graphql",
+  "schema_path": "output/graphql/schema.graphql",
+
+  "queries": {
+    "spec": {
+      "resolver": "QueryEntityByID",
+      "notes": "Get single spec by ID"
+    },
+    "specs": {
+      "resolver": "QueryEntitiesByType",
+      "entity_type": "org.semmem.spec",
+      "notes": "List all specs with filtering"
+    },
+    "searchSpecs": {
+      "resolver": "SemanticSearch",
+      "entity_type": "org.semmem.spec",
+      "notes": "Semantic search across specs"
+    },
+
+    "doc": {
+      "resolver": "QueryEntityByID",
+      "notes": "Get single doc by path (converted to ID)"
+    },
+    "docs": {
+      "resolver": "QueryEntitiesByType",
+      "entity_type": "org.semmem.doc",
+      "notes": "List all docs with filtering"
+    },
+    "searchDocs": {
+      "resolver": "SemanticSearch",
+      "entity_type": "org.semmem.doc",
+      "notes": "Semantic search across docs"
+    },
+
+    "issue": {
+      "resolver": "QueryEntityByID",
+      "notes": "Get single issue by number (converted to ID)"
+    },
+    "issues": {
+      "resolver": "QueryEntitiesByType",
+      "entity_type": "org.semmem.issue",
+      "notes": "List all issues with filtering"
+    },
+    "searchIssues": {
+      "resolver": "SemanticSearch",
+      "entity_type": "org.semmem.issue",
+      "notes": "Semantic search across issues"
+    },
+
+    "discussion": {
+      "resolver": "QueryEntityByID",
+      "notes": "Get single discussion by number (converted to ID)"
+    },
+    "discussions": {
+      "resolver": "QueryEntitiesByType",
+      "entity_type": "org.semmem.discussion",
+      "notes": "List all discussions with filtering"
+    },
+    "searchDiscussions": {
+      "resolver": "SemanticSearch",
+      "entity_type": "org.semmem.discussion",
+      "notes": "Semantic search across discussions"
+    },
+
+    "pullRequest": {
+      "resolver": "QueryEntityByID",
+      "notes": "Get single PR by number (converted to ID)"
+    },
+    "pullRequests": {
+      "resolver": "QueryEntitiesByType",
+      "entity_type": "org.semmem.pull_request",
+      "notes": "List all PRs with filtering"
+    },
+    "searchPullRequests": {
+      "resolver": "SemanticSearch",
+      "entity_type": "org.semmem.pull_request",
+      "notes": "Semantic search across PRs"
+    },
+
+    "decision": {
+      "resolver": "QueryEntityByID",
+      "notes": "Get single decision by ID"
+    },
+    "decisions": {
+      "resolver": "QueryEntitiesByType",
+      "entity_type": "org.semmem.decision",
+      "notes": "List all decisions with filtering"
+    },
+    "searchDecisions": {
+      "resolver": "SemanticSearch",
+      "entity_type": "org.semmem.decision",
+      "notes": "Semantic search across decisions"
+    },
+
+    "decisionsImpacting": {
+      "resolver": "QueryRelationships",
+      "edge_type": "impacts",
+      "direction": "incoming",
+      "notes": "Find decisions that impact a specific entity"
+    },
+    "decisionEvolution": {
+      "resolver": "QueryRelationships",
+      "edge_type": "supersedes",
+      "direction": "both",
+      "notes": "Get full decision evolution chain"
+    },
+
+    "traverse": {
+      "resolver": "Custom",
+      "notes": "Graph traversal - requires custom implementation"
+    },
+    "search": {
+      "resolver": "SemanticSearch",
+      "notes": "Multi-type semantic search"
+    },
+    "entity": {
+      "resolver": "QueryEntityByID",
+      "notes": "Polymorphic entity getter"
+    },
+
+    "localSearch": {
+      "resolver": "LocalSearch",
+      "subject": "graph.semmem.localsearch",
+      "notes": "GraphRAG local search within entity's community"
+    },
+    "globalSearch": {
+      "resolver": "GlobalSearch",
+      "subject": "graph.semmem.globalsearch",
+      "notes": "GraphRAG global search across community summaries"
+    },
+    "community": {
+      "resolver": "GetCommunity",
+      "subject": "graph.semmem.community.get",
+      "notes": "Get community by ID"
+    },
+    "entityCommunity": {
+      "resolver": "GetEntityCommunity",
+      "subject": "graph.semmem.community.entity",
+      "notes": "Get entity's community at specific level"
+    }
+  },
+
+  "types": {
+    "Spec": {
+      "entity_type": "org.semmem.spec"
+    },
+    "Doc": {
+      "entity_type": "org.semmem.doc"
+    },
+    "Issue": {
+      "entity_type": "org.semmem.issue"
+    },
+    "Discussion": {
+      "entity_type": "org.semmem.discussion"
+    },
+    "DiscussionComment": {
+      "entity_type": "org.semmem.discussion_comment"
+    },
+    "PullRequest": {
+      "entity_type": "org.semmem.pull_request"
+    },
+    "PRReview": {
+      "entity_type": "org.semmem.pr_review"
+    },
+    "Decision": {
+      "entity_type": "org.semmem.decision"
+    },
+    "Community": {
+      "entity_type": "org.semmem.community",
+      "notes": "GraphRAG community detection - not a graph entity, special handling"
+    }
+  },
+
+  "fields": {
+    "Spec.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "Spec.title": {
+      "property": "properties.title",
+      "type": "string"
+    },
+    "Spec.status": {
+      "property": "properties.status",
+      "type": "string"
+    },
+    "Spec.version": {
+      "property": "properties.version",
+      "type": "string"
+    },
+    "Spec.category": {
+      "property": "properties.category",
+      "type": "string",
+      "nullable": true
+    },
+    "Spec.lastModified": {
+      "property": "updated_at",
+      "type": "int",
+      "conversion": "UnixMilli"
+    },
+    "Spec.content": {
+      "property": "properties.content",
+      "type": "string"
+    },
+    "Spec.dependencies": {
+      "resolver": "QueryRelationships",
+      "edge_type": "depends_on",
+      "direction": "outgoing",
+      "target_type": "Spec"
+    },
+    "Spec.dependents": {
+      "resolver": "QueryRelationships",
+      "edge_type": "depends_on",
+      "direction": "incoming",
+      "target_type": "Spec"
+    },
+    "Spec.relatedDocs": {
+      "resolver": "QueryRelationships",
+      "edge_type": "references",
+      "direction": "outgoing",
+      "target_type": "Doc"
+    },
+    "Spec.implementedBy": {
+      "resolver": "QueryRelationships",
+      "edge_type": "implements",
+      "direction": "incoming",
+      "target_type": "PullRequest"
+    },
+    "Spec.discussedIn": {
+      "resolver": "QueryRelationships",
+      "edge_type": "discusses",
+      "direction": "incoming",
+      "target_type": "Discussion"
+    },
+    "Spec.impactedByDecisions": {
+      "resolver": "QueryRelationships",
+      "edge_type": "impacts",
+      "direction": "incoming",
+      "target_type": "Decision"
+    },
+
+    "Doc.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "Doc.title": {
+      "property": "properties.title",
+      "type": "string"
+    },
+    "Doc.filePath": {
+      "property": "properties.file_path",
+      "type": "string"
+    },
+    "Doc.category": {
+      "property": "properties.category",
+      "type": "string",
+      "nullable": true
+    },
+    "Doc.lastModified": {
+      "property": "updated_at",
+      "type": "int",
+      "conversion": "UnixMilli"
+    },
+    "Doc.content": {
+      "property": "properties.content",
+      "type": "string"
+    },
+    "Doc.referencedSpecs": {
+      "resolver": "QueryRelationships",
+      "edge_type": "references",
+      "direction": "outgoing",
+      "target_type": "Spec"
+    },
+
+    "Issue.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "Issue.number": {
+      "property": "properties.number",
+      "type": "int"
+    },
+    "Issue.title": {
+      "property": "properties.title",
+      "type": "string"
+    },
+    "Issue.state": {
+      "property": "properties.state",
+      "type": "string"
+    },
+    "Issue.labels": {
+      "property": "properties.labels",
+      "type": "[]string"
+    },
+    "Issue.assignees": {
+      "property": "properties.assignees",
+      "type": "[]string"
+    },
+    "Issue.author": {
+      "property": "properties.author",
+      "type": "string"
+    },
+    "Issue.createdAt": {
+      "property": "properties.created_at",
+      "type": "int"
+    },
+    "Issue.updatedAt": {
+      "property": "properties.updated_at",
+      "type": "int"
+    },
+    "Issue.closedAt": {
+      "property": "properties.closed_at",
+      "type": "int",
+      "nullable": true
+    },
+    "Issue.githubUrl": {
+      "property": "properties.github_url",
+      "type": "string"
+    },
+    "Issue.body": {
+      "property": "properties.body",
+      "type": "string"
+    },
+    "Issue.implements": {
+      "resolver": "QueryRelationships",
+      "edge_type": "implements",
+      "direction": "outgoing",
+      "target_type": "Spec"
+    },
+    "Issue.fixedBy": {
+      "resolver": "QueryRelationships",
+      "edge_type": "fixes",
+      "direction": "incoming",
+      "target_type": "PullRequest"
+    },
+    "Issue.discussedIn": {
+      "resolver": "QueryRelationships",
+      "edge_type": "discusses",
+      "direction": "incoming",
+      "target_type": "Discussion"
+    },
+
+    "Discussion.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "Discussion.number": {
+      "property": "properties.number",
+      "type": "int"
+    },
+    "Discussion.title": {
+      "property": "properties.title",
+      "type": "string"
+    },
+    "Discussion.category": {
+      "property": "properties.category",
+      "type": "string"
+    },
+    "Discussion.answered": {
+      "property": "properties.answered",
+      "type": "bool"
+    },
+    "Discussion.answer": {
+      "resolver": "QueryRelationships",
+      "edge_type": "is_answer_to",
+      "direction": "incoming",
+      "target_type": "DiscussionComment",
+      "single": true,
+      "nullable": true
+    },
+    "Discussion.author": {
+      "property": "properties.author",
+      "type": "string"
+    },
+    "Discussion.createdAt": {
+      "property": "properties.created_at",
+      "type": "int"
+    },
+    "Discussion.updatedAt": {
+      "property": "properties.updated_at",
+      "type": "int"
+    },
+    "Discussion.githubUrl": {
+      "property": "properties.github_url",
+      "type": "string"
+    },
+    "Discussion.body": {
+      "property": "properties.body",
+      "type": "string"
+    },
+    "Discussion.comments": {
+      "resolver": "QueryRelationships",
+      "edge_type": "comment_on",
+      "direction": "incoming",
+      "target_type": "DiscussionComment"
+    },
+    "Discussion.references": {
+      "resolver": "QueryRelationships",
+      "edge_type": "references",
+      "direction": "outgoing",
+      "target_type": "Spec"
+    },
+    "Discussion.relatedIssues": {
+      "resolver": "QueryRelationships",
+      "edge_type": "discusses",
+      "direction": "outgoing",
+      "target_type": "Issue"
+    },
+
+    "DiscussionComment.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "DiscussionComment.author": {
+      "property": "properties.author",
+      "type": "string"
+    },
+    "DiscussionComment.createdAt": {
+      "property": "properties.created_at",
+      "type": "int"
+    },
+    "DiscussionComment.isAnswer": {
+      "property": "properties.is_answer",
+      "type": "bool"
+    },
+    "DiscussionComment.body": {
+      "property": "properties.body",
+      "type": "string"
+    },
+    "DiscussionComment.githubUrl": {
+      "property": "properties.github_url",
+      "type": "string"
+    },
+
+    "PullRequest.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "PullRequest.number": {
+      "property": "properties.number",
+      "type": "int"
+    },
+    "PullRequest.title": {
+      "property": "properties.title",
+      "type": "string"
+    },
+    "PullRequest.state": {
+      "property": "properties.state",
+      "type": "string"
+    },
+    "PullRequest.isDraft": {
+      "property": "properties.is_draft",
+      "type": "bool"
+    },
+    "PullRequest.author": {
+      "property": "properties.author",
+      "type": "string"
+    },
+    "PullRequest.baseBranch": {
+      "property": "properties.base_branch",
+      "type": "string"
+    },
+    "PullRequest.headBranch": {
+      "property": "properties.head_branch",
+      "type": "string"
+    },
+    "PullRequest.labels": {
+      "property": "properties.labels",
+      "type": "[]string"
+    },
+    "PullRequest.createdAt": {
+      "property": "properties.created_at",
+      "type": "int"
+    },
+    "PullRequest.updatedAt": {
+      "property": "properties.updated_at",
+      "type": "int"
+    },
+    "PullRequest.mergedAt": {
+      "property": "properties.merged_at",
+      "type": "int",
+      "nullable": true
+    },
+    "PullRequest.mergedBy": {
+      "property": "properties.merged_by",
+      "type": "string",
+      "nullable": true
+    },
+    "PullRequest.githubUrl": {
+      "property": "properties.github_url",
+      "type": "string"
+    },
+    "PullRequest.additions": {
+      "property": "properties.additions",
+      "type": "int"
+    },
+    "PullRequest.deletions": {
+      "property": "properties.deletions",
+      "type": "int"
+    },
+    "PullRequest.filesChanged": {
+      "property": "properties.files_changed",
+      "type": "int"
+    },
+    "PullRequest.approvalCount": {
+      "property": "properties.approval_count",
+      "type": "int"
+    },
+    "PullRequest.body": {
+      "property": "properties.body",
+      "type": "string"
+    },
+    "PullRequest.implements": {
+      "resolver": "QueryRelationships",
+      "edge_type": "implements",
+      "direction": "outgoing",
+      "target_type": "Spec"
+    },
+    "PullRequest.fixes": {
+      "resolver": "QueryRelationships",
+      "edge_type": "fixes",
+      "direction": "outgoing",
+      "target_type": "Issue"
+    },
+    "PullRequest.discussedIn": {
+      "resolver": "QueryRelationships",
+      "edge_type": "discusses",
+      "direction": "incoming",
+      "target_type": "Discussion"
+    },
+    "PullRequest.reviews": {
+      "resolver": "QueryRelationships",
+      "edge_type": "review_of",
+      "direction": "incoming",
+      "target_type": "PRReview"
+    },
+
+    "PRReview.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "PRReview.author": {
+      "property": "properties.author",
+      "type": "string"
+    },
+    "PRReview.state": {
+      "property": "properties.state",
+      "type": "string"
+    },
+    "PRReview.createdAt": {
+      "property": "properties.created_at",
+      "type": "int"
+    },
+    "PRReview.body": {
+      "property": "properties.body",
+      "type": "string"
+    },
+    "PRReview.githubUrl": {
+      "property": "properties.github_url",
+      "type": "string"
+    },
+
+    "Decision.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "Decision.title": {
+      "property": "properties.title",
+      "type": "string"
+    },
+    "Decision.decision": {
+      "property": "properties.decision",
+      "type": "string"
+    },
+    "Decision.rationale": {
+      "property": "properties.rationale",
+      "type": "string"
+    },
+    "Decision.status": {
+      "property": "properties.status",
+      "type": "string",
+      "notes": "DecisionStatus enum - stored as string"
+    },
+    "Decision.date": {
+      "property": "properties.date",
+      "type": "int"
+    },
+    "Decision.context": {
+      "property": "properties.context",
+      "type": "string",
+      "nullable": true
+    },
+    "Decision.problem": {
+      "property": "properties.problem",
+      "type": "string",
+      "nullable": true
+    },
+    "Decision.consequences": {
+      "property": "properties.consequences",
+      "type": "DecisionConsequences",
+      "nullable": true,
+      "complex_object": true,
+      "notes": "Complex nested type DecisionConsequences - needs custom converter"
+    },
+    "Decision.decisionMakers": {
+      "property": "properties.decision_makers",
+      "type": "[]string"
+    },
+    "Decision.consulted": {
+      "property": "properties.consulted",
+      "type": "[]string"
+    },
+    "Decision.informed": {
+      "property": "properties.informed",
+      "type": "[]string"
+    },
+    "Decision.filePath": {
+      "property": "properties.file_path",
+      "type": "string"
+    },
+    "Decision.lastModified": {
+      "property": "updated_at",
+      "type": "int",
+      "conversion": "UnixMilli"
+    },
+    "Decision.impacts": {
+      "resolver": "QueryRelationships",
+      "edge_type": "impacts",
+      "direction": "outgoing",
+      "target_type": "Spec"
+    },
+    "Decision.references": {
+      "resolver": "QueryRelationships",
+      "edge_type": "references",
+      "direction": "outgoing",
+      "target_type": "Issue"
+    },
+    "Decision.supersedes": {
+      "resolver": "QueryRelationships",
+      "edge_type": "supersedes",
+      "direction": "outgoing",
+      "target_type": "Decision"
+    },
+    "Decision.supersededBy": {
+      "resolver": "QueryRelationships",
+      "edge_type": "supersedes",
+      "direction": "incoming",
+      "target_type": "Decision",
+      "single": true,
+      "nullable": true
+    },
+    "Decision.discussedIn": {
+      "resolver": "QueryRelationships",
+      "edge_type": "discusses",
+      "direction": "incoming",
+      "target_type": "Discussion"
+    },
+    "Decision.implementedBy": {
+      "resolver": "QueryRelationships",
+      "edge_type": "implements",
+      "direction": "incoming",
+      "target_type": "PullRequest"
+    },
+
+    "Community.id": {
+      "property": "id",
+      "type": "string"
+    },
+    "Community.level": {
+      "property": "level",
+      "type": "int"
+    },
+    "Community.members": {
+      "property": "members",
+      "type": "[]string"
+    },
+    "Community.label": {
+      "property": "label",
+      "type": "string",
+      "nullable": true
+    },
+    "Community.summary": {
+      "property": "summary",
+      "type": "string",
+      "nullable": true
+    },
+    "Community.statisticalSummary": {
+      "property": "statistical_summary",
+      "type": "string",
+      "nullable": true
+    },
+    "Community.llmSummary": {
+      "property": "llm_summary",
+      "type": "string",
+      "nullable": true
+    },
+    "Community.keywords": {
+      "property": "keywords",
+      "type": "[]string"
+    },
+    "Community.repEntities": {
+      "property": "rep_entities",
+      "type": "[]string"
+    },
+    "Community.summarizer": {
+      "property": "summarizer",
+      "type": "string",
+      "nullable": true
+    },
+    "Community.summaryStatus": {
+      "property": "summary_status",
+      "type": "string",
+      "nullable": true
+    }
+  }
+}

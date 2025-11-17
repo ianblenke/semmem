@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "graphql.v1.json",
+  "type": "object",
+  "title": "graphql Configuration",
+  "description": "GraphQL server for token-efficient AI agent queries",
+  "properties": {},
+  "required": [],
+  "x-component-metadata": {
+    "name": "graphql",
+    "type": "output",
+    "protocol": "http",
+    "domain": "semmem",
+    "version": "1.0.0"
+  }
+}

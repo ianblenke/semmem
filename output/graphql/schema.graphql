@@ -1,0 +1,646 @@
+# SemMem GraphQL Schema - Phase 2 + Phase 4
+# Token-efficient queries for AI agents
+# Includes GitHub entities: Issues, Discussions, Pull Requests
+# Includes Architectural Decisions: ADRs and impact analysis
+
+# Spec Entity - Specifications
+type Spec {
+  """Unique entity ID"""
+  id: ID!
+
+  """Specification title"""
+  title: String!
+
+  """Status: draft|active|deprecated"""
+  status: String!
+
+  """Semantic version"""
+  version: String!
+
+  """Category (e.g., auth, storage, ui)"""
+  category: String
+
+  """Last modification timestamp (Unix millis)"""
+  lastModified: Int!
+
+  """Full specification content (markdown)"""
+  content: String!
+
+  """Specs this spec depends on"""
+  dependencies: [Spec!]!
+
+  """Specs that depend on this spec"""
+  dependents: [Spec!]!
+
+  """Related documentation"""
+  relatedDocs: [Doc!]!
+
+  """Pull requests that implement this spec"""
+  implementedBy: [PullRequest!]!
+
+  """Discussions about this spec"""
+  discussedIn: [Discussion!]!
+
+  """Decisions that impact this spec"""
+  impactedByDecisions: [Decision!]!
+}
+
+# Doc Entity - Documentation
+type Doc {
+  """Unique entity ID"""
+  id: ID!
+
+  """Document title"""
+  title: String!
+
+  """File path relative to docs/"""
+  filePath: String!
+
+  """Category derived from path"""
+  category: String
+
+  """Last modification timestamp (Unix millis)"""
+  lastModified: Int!
+
+  """Full document content (markdown)"""
+  content: String!
+
+  """Specs referenced by this doc"""
+  referencedSpecs: [Spec!]!
+}
+
+# Issue Entity - GitHub Issues
+type Issue {
+  """Unique entity ID"""
+  id: ID!
+
+  """GitHub issue number"""
+  number: Int!
+
+  """Issue title"""
+  title: String!
+
+  """State: open|closed"""
+  state: String!
+
+  """Issue labels"""
+  labels: [String!]!
+
+  """Assigned users"""
+  assignees: [String!]!
+
+  """Issue author"""
+  author: String!
+
+  """Created timestamp (Unix seconds)"""
+  createdAt: Int!
+
+  """Updated timestamp (Unix seconds)"""
+  updatedAt: Int!
+
+  """Closed timestamp (Unix seconds, if closed)"""
+  closedAt: Int
+
+  """GitHub URL"""
+  githubUrl: String!
+
+  """Issue body content"""
+  body: String!
+
+  """Specs this issue implements"""
+  implements: [Spec!]!
+
+  """PRs that fix this issue"""
+  fixedBy: [PullRequest!]!
+
+  """Discussions related to this issue"""
+  discussedIn: [Discussion!]!
+}
+
+# Discussion Entity - GitHub Discussions
+type Discussion {
+  """Unique entity ID"""
+  id: ID!
+
+  """GitHub discussion number"""
+  number: Int!
+
+  """Discussion title"""
+  title: String!
+
+  """Category (Q&A, Ideas, General, etc.)"""
+  category: String!
+
+  """Has accepted answer"""
+  answered: Boolean!
+
+  """Accepted answer comment (if answered)"""
+  answer: DiscussionComment
+
+  """Discussion author"""
+  author: String!
+
+  """Created timestamp (Unix seconds)"""
+  createdAt: Int!
+
+  """Updated timestamp (Unix seconds)"""
+  updatedAt: Int!
+
+  """GitHub URL"""
+  githubUrl: String!
+
+  """Discussion body content"""
+  body: String!
+
+  """All comments on this discussion"""
+  comments: [DiscussionComment!]!
+
+  """Specs referenced in discussion"""
+  references: [Spec!]!
+
+  """Issues referenced in discussion"""
+  relatedIssues: [Issue!]!
+}
+
+# DiscussionComment Entity - Comments on GitHub Discussions
+type DiscussionComment {
+  """Unique entity ID"""
+  id: ID!
+
+  """Comment author"""
+  author: String!
+
+  """Created timestamp (Unix seconds)"""
+  createdAt: Int!
+
+  """Is marked as accepted answer"""
+  isAnswer: Boolean!
+
+  """Comment body content"""
+  body: String!
+
+  """GitHub URL"""
+  githubUrl: String!
+}
+
+# PullRequest Entity - GitHub Pull Requests
+type PullRequest {
+  """Unique entity ID"""
+  id: ID!
+
+  """GitHub PR number"""
+  number: Int!
+
+  """PR title"""
+  title: String!
+
+  """State: open|closed|merged"""
+  state: String!
+
+  """Is draft PR"""
+  isDraft: Boolean!
+
+  """PR author"""
+  author: String!
+
+  """Target branch"""
+  baseBranch: String!
+
+  """Source branch"""
+  headBranch: String!
+
+  """PR labels"""
+  labels: [String!]!
+
+  """Created timestamp (Unix seconds)"""
+  createdAt: Int!
+
+  """Updated timestamp (Unix seconds)"""
+  updatedAt: Int!
+
+  """Merged timestamp (Unix seconds, if merged)"""
+  mergedAt: Int
+
+  """User who merged the PR"""
+  mergedBy: String
+
+  """GitHub URL"""
+  githubUrl: String!
+
+  """Lines added"""
+  additions: Int!
+
+  """Lines deleted"""
+  deletions: Int!
+
+  """Number of files changed"""
+  filesChanged: Int!
+
+  """Number of approving reviews"""
+  approvalCount: Int!
+
+  """PR body content"""
+  body: String!
+
+  """Specs this PR implements"""
+  implements: [Spec!]!
+
+  """Issues this PR fixes"""
+  fixes: [Issue!]!
+
+  """Discussions referenced in PR"""
+  discussedIn: [Discussion!]!
+
+  """Reviews on this PR"""
+  reviews: [PRReview!]!
+}
+
+# PRReview Entity - Code reviews on pull requests
+type PRReview {
+  """Unique entity ID"""
+  id: ID!
+
+  """Review author"""
+  author: String!
+
+  """Review state: APPROVED|CHANGES_REQUESTED|COMMENTED|DISMISSED"""
+  state: String!
+
+  """Created timestamp (Unix seconds)"""
+  createdAt: Int!
+
+  """Review body content"""
+  body: String!
+
+  """GitHub URL"""
+  githubUrl: String!
+}
+
+# Decision Entity - Architectural Decision Records
+type Decision {
+  """Unique entity ID"""
+  id: ID!
+
+  """Decision title"""
+  title: String!
+
+  """The actual decision made"""
+  decision: String!
+
+  """Rationale for the decision"""
+  rationale: String!
+
+  """Decision status"""
+  status: DecisionStatus!
+
+  """Date decision was made (Unix seconds)"""
+  date: Int!
+
+  """Context/background for the decision"""
+  context: String
+
+  """Problem being solved"""
+  problem: String
+
+  """Consequences of the decision"""
+  consequences: DecisionConsequences
+
+  """Decision makers"""
+  decisionMakers: [String!]!
+
+  """People consulted"""
+  consulted: [String!]!
+
+  """People informed"""
+  informed: [String!]!
+
+  """File path of ADR"""
+  filePath: String!
+
+  """Last modification timestamp (Unix seconds)"""
+  lastModified: Int!
+
+  """Specs impacted by this decision"""
+  impacts: [Spec!]!
+
+  """Issues this decision references"""
+  references: [Issue!]!
+
+  """Decisions this supersedes"""
+  supersedes: [Decision!]!
+
+  """Decision that supersedes this one"""
+  supersededBy: Decision
+
+  """Discussions about this decision"""
+  discussedIn: [Discussion!]!
+
+  """PRs implementing this decision"""
+  implementedBy: [PullRequest!]!
+}
+
+# Decision Status Enum
+enum DecisionStatus {
+  """Under consideration"""
+  PROPOSED
+
+  """Active decision"""
+  ACCEPTED
+
+  """Rejected decision"""
+  REJECTED
+
+  """No longer recommended"""
+  DEPRECATED
+
+  """Replaced by newer decision"""
+  SUPERSEDED
+}
+
+# Decision Consequences
+type DecisionConsequences {
+  """Positive outcomes"""
+  positive: [String!]!
+
+  """Negative outcomes"""
+  negative: [String!]!
+
+  """Neutral outcomes"""
+  neutral: [String!]!
+}
+
+# Community - GraphRAG hierarchical community detection
+type Community {
+  """Unique community ID"""
+  id: ID!
+
+  """Hierarchical level (0 = finest, higher = more abstract)"""
+  level: Int!
+
+  """Entity IDs that are members of this community"""
+  members: [String!]!
+
+  """Human-readable label for the community"""
+  label: String
+
+  """Combined summary (statistical + LLM if available)"""
+  summary: String
+
+  """Statistical summary (TF-IDF keywords, basic stats)"""
+  statisticalSummary: String
+
+  """LLM-enhanced summary (async, may be null)"""
+  llmSummary: String
+
+  """Keywords extracted from community content"""
+  keywords: [String!]
+
+  """Representative entities (most central in community)"""
+  repEntities: [String!]
+
+  """LLM model used for summarization"""
+  summarizer: String
+
+  """Summary status: pending|completed|failed"""
+  summaryStatus: String
+}
+
+# Query Root
+type Query {
+  # --- Spec Queries ---
+
+  """Get a spec by ID"""
+  spec(id: ID!): Spec
+
+  """List specs with optional filters"""
+  specs(
+    status: String
+    category: String
+    limit: Int = 50
+  ): [Spec!]!
+
+  """Search specs by content (semantic search if available)"""
+  searchSpecs(
+    query: String!
+    limit: Int = 20
+  ): [Spec!]!
+
+  # --- Doc Queries ---
+
+  """Get a doc by file path"""
+  doc(path: String!): Doc
+
+  """List docs with optional filters"""
+  docs(
+    category: String
+    limit: Int = 50
+  ): [Doc!]!
+
+  """Search docs by content"""
+  searchDocs(
+    query: String!
+    limit: Int = 20
+  ): [Doc!]!
+
+  # --- Issue Queries ---
+
+  """Get an issue by number"""
+  issue(number: Int!): Issue
+
+  """List issues with optional filters"""
+  issues(
+    state: String
+    labels: [String!]
+    assignee: String
+    limit: Int = 50
+  ): [Issue!]!
+
+  """Search issues by content"""
+  searchIssues(
+    query: String!
+    limit: Int = 20
+  ): [Issue!]!
+
+  # --- Discussion Queries ---
+
+  """Get a discussion by number"""
+  discussion(number: Int!): Discussion
+
+  """List discussions with optional filters"""
+  discussions(
+    category: String
+    answered: Boolean
+    limit: Int = 50
+  ): [Discussion!]!
+
+  """Search discussions by content"""
+  searchDiscussions(
+    query: String!
+    limit: Int = 20
+  ): [Discussion!]!
+
+  # --- Pull Request Queries ---
+
+  """Get a pull request by number"""
+  pullRequest(number: Int!): PullRequest
+
+  """List pull requests with optional filters"""
+  pullRequests(
+    state: String
+    author: String
+    limit: Int = 50
+  ): [PullRequest!]!
+
+  """Search pull requests by content"""
+  searchPullRequests(
+    query: String!
+    limit: Int = 20
+  ): [PullRequest!]!
+
+  # --- Decision Queries ---
+
+  """Get a decision by ID"""
+  decision(id: ID!): Decision
+
+  """List decisions with optional filters"""
+  decisions(
+    status: DecisionStatus
+    limit: Int = 50
+  ): [Decision!]!
+
+  """Search decisions by content"""
+  searchDecisions(
+    query: String!
+    limit: Int = 20
+  ): [Decision!]!
+
+  """Find decisions impacting a specific entity"""
+  decisionsImpacting(entityId: ID!): [Decision!]!
+
+  """Get decision evolution chain (all supersedes relationships)"""
+  decisionEvolution(id: ID!): [Decision!]!
+
+  # --- Generic Queries ---
+
+  """
+  Traverse the graph starting from an entity.
+  Useful for discovering relationships and exploring the semantic network.
+  Exposes bounded depth-first traversal with cycle detection.
+  """
+  traverse(input: TraverseInput!): TraverseResult!
+
+  """Search across all entity types"""
+  search(
+    query: String!
+    types: [String!]
+    limit: Int = 20
+  ): [Entity!]!
+
+  """Get entity by ID (any type)"""
+  entity(id: ID!): Entity
+
+  # --- GraphRAG Community Queries ---
+
+  """
+  Local search within an entity's community context.
+  Fast, focused search using community relationships and local context.
+  """
+  localSearch(
+    entityID: ID!
+    query: String!
+    level: Int!
+  ): [Entity!]!
+
+  """
+  Global search across community summaries.
+  Comprehensive search using hierarchical community abstractions.
+  """
+  globalSearch(
+    query: String!
+    level: Int!
+    maxCommunities: Int!
+  ): [Entity!]!
+
+  """Get a specific community by ID"""
+  community(id: ID!): Community
+
+  """Get the community containing an entity at a specific hierarchical level"""
+  entityCommunity(
+    entityID: ID!
+    level: Int!
+  ): Community
+}
+
+# Union type for heterogeneous search results
+union Entity = Spec | Doc | Issue | Discussion | PullRequest | Decision
+
+# Graph Traversal Types
+
+"""Input parameters for graph traversal"""
+input TraverseInput {
+  """Starting entity ID"""
+  startEntity: ID!
+
+  """Edge types to follow (empty = follow all)"""
+  edgeTypes: [String!]
+
+  """Maximum traversal depth (default: 10, max: 50)"""
+  maxDepth: Int
+
+  """Maximum nodes to visit (default: 100, max: 1000)"""
+  maxNodes: Int
+
+  """Maximum paths to return (default: 10, max: 100)"""
+  maxPaths: Int
+}
+
+"""A path through the graph"""
+type GraphPath {
+  """Entity IDs in traversal order"""
+  entityIds: [ID!]!
+
+  """Relevance score for this path"""
+  score: Float!
+}
+
+"""Result of graph traversal"""
+type TraverseResult {
+  """All discovered entities along traversal paths"""
+  entities: [Entity!]!
+
+  """Discovered paths from start entity"""
+  paths: [GraphPath!]!
+
+  """Whether result was truncated due to resource limits"""
+  truncated: Boolean!
+
+  """Number of nodes visited during traversal"""
+  nodesVisited: Int!
+}
+
+# Subscription Root - Real-time updates
+type Subscription {
+  """Subscribe to spec updates"""
+  specUpdated(id: ID): Spec!
+
+  """Subscribe to doc updates"""
+  docUpdated(path: String): Doc!
+
+  """Subscribe to issue updates"""
+  issueUpdated(number: Int): Issue!
+
+  """Subscribe to discussion updates"""
+  discussionUpdated(number: Int): Discussion!
+
+  """Subscribe to pull request updates"""
+  pullRequestUpdated(number: Int): PullRequest!
+
+  """Subscribe to all entity updates"""
+  entityUpdated(types: [String!]): Entity!
+}
+
+# Schema directives for future extensions
+schema {
+  query: Query
+  subscription: Subscription
+}

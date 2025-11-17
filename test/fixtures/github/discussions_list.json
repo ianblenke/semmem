@@ -1,0 +1,56 @@
+{
+  "discussions": {
+    "pageInfo": {
+      "hasNextPage": false,
+      "endCursor": null
+    },
+    "nodes": [
+    {
+      "id": "D_kwDOGHOPBc4AQxyz",
+      "number": 15,
+      "title": "How to implement authentication?",
+      "body": "I'm looking at the auth spec (docs/specs/auth.md) and wondering what the best approach is for implementing JWT token validation.\n\nSee also issue #42 for related work.",
+      "category": {
+        "name": "Q&A",
+        "slug": "q-a"
+      },
+      "author": {
+        "login": "question_asker"
+      },
+      "isAnswered": true,
+      "answer": {
+        "id": "DC_kwDOGHOPBc4AQabc",
+        "createdAt": "2024-01-16T09:00:00Z",
+        "isAnswer": true
+      },
+      "createdAt": "2024-01-15T16:00:00Z",
+      "updatedAt": "2024-01-16T09:00:00Z",
+      "url": "https://github.com/c360/semstreams/discussions/15",
+      "comments": {
+        "nodes": [
+          {
+            "id": "DC_kwDOGHOPBc4AQdef",
+            "body": "You might want to check the storage spec too, it has relevant info about session management.",
+            "author": {
+              "login": "helper1"
+            },
+            "createdAt": "2024-01-15T17:30:00Z",
+            "isAnswer": false,
+            "url": "https://github.com/c360/semstreams/discussions/15#discussioncomment-1"
+          },
+          {
+            "id": "DC_kwDOGHOPBc4AQabc",
+            "body": "Here's the recommended approach:\n\n1. Use the JWT library from pkg/auth\n2. Implement token validation as described in docs/specs/auth.md\n3. Store sessions in the session store (see docs/specs/storage.md)\n\nPR #123 has a good example implementation.",
+            "author": {
+              "login": "expert_maintainer"
+            },
+            "createdAt": "2024-01-16T09:00:00Z",
+            "isAnswer": true,
+            "url": "https://github.com/c360/semstreams/discussions/15#discussioncomment-2"
+          }
+        ]
+      }
+    }
+  ]
+  }
+}

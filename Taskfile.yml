@@ -1,0 +1,112 @@
+version: '3'
+
+tasks:
+  # Build tasks
+  build:
+    desc: Build SemMem binary
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - go build -o bin/semmem ./cmd/semmem
+      - echo "✅ SemMem binary built at bin/semmem"
+
+  # Test tasks
+  test:
+    desc: Run all unit tests
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - go test ./...
+
+  test:race:
+    desc: Run tests with race detector
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - go test -race ./...
+
+  test:integration:
+    desc: Run integration tests
+    dir: '{{.USER_WORKING_DIR}}'
+    env:
+      INTEGRATION_TESTS: "1"
+    cmds:
+      - go test ./...
+
+  # Linting
+  lint:
+    desc: Run revive linter excluding generated code
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - echo "[LINT] Running revive (excluding generated code)..."
+      - revive -exclude "output/graphql/schema.resolvers.go" -formatter friendly ./...
+      - echo "✅ Revive linting complete"
+
+  lint:ci:
+    desc: Run revive for CI with exit status
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - revive -exclude "output/graphql/schema.resolvers.go" -formatter stylish -set_exit_status ./...
+
+  lint:all:
+    desc: Run all Go linters (vet, fmt, revive)
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - echo "[LINT] Running go vet..."
+      - cmd: go vet ./...
+        ignore_error: true
+      - echo "[LINT] Running go fmt..."
+      - cmd: go fmt ./...
+        ignore_error: true
+      - echo "[LINT] Running revive..."
+      - revive -exclude "output/graphql/schema.resolvers.go" -formatter friendly ./...
+      - echo "✅ All linters complete"
+
+  # Check all
+  check:
+    desc: Run all checks (lint + test)
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - task: lint
+      - task: test
+
+  # Clean tasks
+  clean:
+    desc: Remove local binaries
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - echo "[CLEAN] Removing local binaries..."
+      - rm -f bin/semmem
+      - echo "[OK] Binaries removed"
+
+  clean:go:
+    desc: Clean Go build and test cache
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - echo "[CLEAN] Cleaning Go build cache..."
+      - go clean -cache -testcache -modcache
+      - echo "[OK] Go cache cleaned"
+
+  # Schema generation tasks
+  schema:generate:
+    desc: Generate component schemas and OpenAPI spec
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - mkdir -p schemas specs
+      - go run ./cmd/schema-exporter -out ./schemas -openapi ./specs/openapi.v3.yaml
+      - echo "✅ Schemas and OpenAPI spec generated"
+
+  schema:validate:
+    desc: Validate generated schemas against meta-schema
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - echo "⚠️  Schema validation not yet implemented"
+
+  schema:check-changes:
+    desc: Check for uncommitted schema changes
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - git diff --exit-code schemas/ specs/openapi.v3.yaml || (echo "⚠️  Schema/OpenAPI files changed! Run 'task schema:generate' and commit."; exit 1)
+
+  schema:docs:
+    desc: Serve OpenAPI docs at http://localhost:8082
+    dir: '{{.USER_WORKING_DIR}}'
+    cmds:
+      - npx @redocly/cli preview-docs specs/openapi.v3.yaml --port 8082

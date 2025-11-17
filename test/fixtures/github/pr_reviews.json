@@ -1,0 +1,32 @@
+[
+  {
+    "id": 9876543,
+    "user": {
+      "login": "reviewer1"
+    },
+    "body": "Nice implementation! Just a few minor suggestions in the inline comments.",
+    "state": "CHANGES_REQUESTED",
+    "submitted_at": "2024-01-18T11:00:00Z",
+    "html_url": "https://github.com/c360/semstreams/pull/123#pullrequestreview-9876543"
+  },
+  {
+    "id": 9876544,
+    "user": {
+      "login": "reviewer2"
+    },
+    "body": "LGTM! Great work on following the spec.",
+    "state": "APPROVED",
+    "submitted_at": "2024-01-19T09:00:00Z",
+    "html_url": "https://github.com/c360/semstreams/pull/123#pullrequestreview-9876544"
+  },
+  {
+    "id": 9876545,
+    "user": {
+      "login": "reviewer1"
+    },
+    "body": "Changes look good now. Approved!",
+    "state": "APPROVED",
+    "submitted_at": "2024-01-20T14:00:00Z",
+    "html_url": "https://github.com/c360/semstreams/pull/123#pullrequestreview-9876545"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "file_watcher.v1.json",
+  "type": "object",
+  "title": "file_watcher Configuration",
+  "description": "Monitors filesystem directories for file changes",
+  "properties": {},
+  "required": [],
+  "x-component-metadata": {
+    "name": "file_watcher",
+    "type": "input",
+    "protocol": "filesystem",
+    "domain": "semmem",
+    "version": "1.0.0"
+  }
+}

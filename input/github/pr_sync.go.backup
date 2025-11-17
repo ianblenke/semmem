@@ -1,0 +1,557 @@
+package github
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/c360/semmem/entity"
+	"github.com/c360/semstreams/component"
+	"github.com/c360/semstreams/errors"
+	"github.com/c360/semstreams/natsclient"
+	"github.com/nats-io/nats.go/jetstream"
+)
+
+// PRSyncConfig configures the GitHub PR sync component.
+type PRSyncConfig struct {
+	Owner               string `json:"owner"`                 // GitHub owner/org
+	Repo                string `json:"repo"`                  // GitHub repository
+	PollIntervalSeconds int    `json:"poll_interval_seconds"` // Polling interval
+	GitHubAPIURL        string `json:"github_api_url"`        // GitHub API base URL (default: https://api.github.com)
+	GitHubToken         string `json:"github_token"`          // GitHub personal access token
+	OutputSubject       string `json:"output_subject"`        // NATS subject for events (default: prs.github.updated)
+	SyncReviews         bool   `json:"sync_reviews"`          // Whether to sync reviews (default: true)
+}
+
+// PRSync polls GitHub Pull Requests REST API and emits events.
+type PRSync struct {
+	config     *PRSyncConfig
+	natsClient *natsclient.Client
+	logger     *slog.Logger
+	kv         jetstream.KeyValue
+	httpClient *http.Client
+	stopCh     chan struct{}
+
+	// Observability
+	state      component.State
+	healthy    bool
+	errorCount int
+	lastError  string
+	startTime  time.Time
+	mu         sync.RWMutex // Protects state, healthy, errorCount, lastError, startTime
+
+	// Metrics
+	prsSynced     int64 // Total PRs synced from GitHub
+	syncErrors    int64 // Poll failures
+	apiCallErrors int64 // GitHub API call failures
+	publishErrors int64 // NATS publish failures
+}
+
+// PRSyncState tracks the last sync timestamp.
+type PRSyncState struct {
+	LastSyncTimestamp int64  `json:"last_sync_timestamp"`
+	LastSyncISO       string `json:"last_sync_iso"`
+	TotalPRsSynced    int    `json:"total_prs_synced"`
+}
+
+// NewPRSync creates a new PRSync component.
+func NewPRSync(config *PRSyncConfig, deps ComponentDependencies) *PRSync {
+	logger := deps.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+
+	// Set defaults
+	if config.GitHubAPIURL == "" {
+		config.GitHubAPIURL = "https://api.github.com"
+	}
+	if config.OutputSubject == "" {
+		config.OutputSubject = "prs.github.updated"
+	}
+	if config.PollIntervalSeconds == 0 {
+		config.PollIntervalSeconds = 60 // 1 minute default
+	}
+	// Default sync reviews to true
+	if !config.SyncReviews {
+		config.SyncReviews = true
+	}
+
+	return &PRSync{
+		config:     config,
+		natsClient: deps.NATSClient,
+		logger:     logger,
+		httpClient: &http.Client{
+			Timeout: 30 * time.Second,
+		},
+		stopCh: make(chan struct{}),
+	}
+}
+
+// Initialize sets up the component (NATS connection, KV bucket).
+func (g *PRSync) Initialize(ctx context.Context) error {
+	// Initialize observability
+	g.mu.Lock()
+	g.state = component.StateInitialized
+	g.healthy = true
+	g.errorCount = 0
+	g.lastError = ""
+	g.mu.Unlock()
+
+	// Create KV bucket for sync state using natsclient
+	kv, err := g.natsClient.CreateKeyValueBucket(ctx, jetstream.KeyValueConfig{
+		Bucket:      "github_pr_sync_state",
+		Description: "Tracks GitHub PR sync state",
+	})
+	if err != nil {
+		return errors.WrapTransient(err, "PRSync", "Initialize", "create KV bucket")
+	}
+	g.kv = kv
+
+	return nil
+}
+
+// Start begins polling GitHub Pull Requests REST API.
+func (g *PRSync) Start(ctx context.Context) error {
+	g.mu.Lock()
+	g.state = component.StateStarted
+	g.healthy = true
+	g.startTime = time.Now()
+	g.mu.Unlock()
+
+	ticker := time.NewTicker(time.Duration(g.config.PollIntervalSeconds) * time.Second)
+	defer ticker.Stop()
+
+	// Do initial poll immediately
+	if err := g.pollOnce(ctx); err != nil {
+		g.logger.Warn("Initial poll failed", "error", err)
+	}
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-g.stopCh:
+			return nil
+		case <-ticker.C:
+			if err := g.pollOnce(ctx); err != nil {
+				g.logger.Warn("Poll failed", "error", err)
+			}
+		}
+	}
+}
+
+// Stop stops the component.
+// Context is accepted for interface compatibility but not needed for this simple shutdown.
+func (g *PRSync) Stop(ctx context.Context) error {
+	_ = ctx // Acknowledged - no blocking operations to cancel
+
+	// Non-blocking close
+	select {
+	case <-g.stopCh:
+		// Already closed
+	default:
+		close(g.stopCh)
+	}
+	return nil
+}
+
+// pollOnce fetches PRs from GitHub and emits events.
+func (g *PRSync) pollOnce(ctx context.Context) error {
+	// Get last sync state from KV
+	stateKey := fmt.Sprintf("%s/%s/last_sync", g.config.Owner, g.config.Repo)
+	lastSync, err := g.getLastSync(ctx, stateKey)
+	if err != nil {
+		atomic.AddInt64(&g.syncErrors, 1)
+		g.mu.Lock()
+		g.errorCount++
+		g.lastError = err.Error()
+		g.mu.Unlock()
+		return errors.WrapTransient(err, "PRSync", "pollOnce", "get last sync state")
+	}
+
+	var since string
+	if lastSync != nil {
+		since = lastSync.LastSyncISO
+	}
+
+	// Fetch PRs from GitHub REST API
+	prs, err := g.fetchPRs(ctx, since)
+	if err != nil {
+		atomic.AddInt64(&g.syncErrors, 1)
+		g.mu.Lock()
+		g.errorCount++
+		g.lastError = err.Error()
+		g.mu.Unlock()
+		return errors.WrapTransient(err, "PRSync", "pollOnce", "fetch PRs from GitHub API")
+	}
+
+	// Emit events for each PR
+	for _, pr := range prs {
+		if err := g.emitPREvent(pr); err != nil {
+			g.logger.Warn("Failed to emit event for PR", "pr_number", pr.Number, "error", err)
+		} else {
+			// Track successful sync
+			atomic.AddInt64(&g.prsSynced, 1)
+		}
+	}
+
+	// Update sync state
+	newState := &PRSyncState{
+		LastSyncTimestamp: time.Now().Unix(),
+		LastSyncISO:       time.Now().UTC().Format(time.RFC3339),
+		TotalPRsSynced:    len(prs),
+	}
+
+	if lastSync != nil {
+		newState.TotalPRsSynced += lastSync.TotalPRsSynced
+	}
+
+	if err := g.saveLastSync(ctx, stateKey, newState); err != nil {
+		atomic.AddInt64(&g.syncErrors, 1)
+		g.mu.Lock()
+		g.errorCount++
+		g.lastError = err.Error()
+		g.mu.Unlock()
+		return errors.WrapTransient(err, "PRSync", "pollOnce", "save sync state to KV")
+	}
+
+	return nil
+}
+
+// fetchPRs makes REST API request to GitHub for pull requests.
+func (g *PRSync) fetchPRs(ctx context.Context, since string) ([]*PullRequest, error) {
+	// Build REST API URL
+	url := fmt.Sprintf("%s/repos/%s/%s/pulls", g.config.GitHubAPIURL, g.config.Owner, g.config.Repo)
+
+	// Add query parameters
+	params := "?state=all&sort=updated&direction=desc"
+	if since != "" {
+		params += "&since=" + since
+	}
+	url += params
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		return nil, errors.WrapTransient(err, "PRSync", "fetchPRs", "create HTTP request")
+	}
+
+	// Set GitHub authentication header
+	if g.config.GitHubToken != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", g.config.GitHubToken))
+	}
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+
+	resp, err := g.httpClient.Do(req)
+	if err != nil {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		return nil, errors.WrapTransient(err, "PRSync", "fetchPRs", "execute HTTP request")
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		body, _ := io.ReadAll(resp.Body)
+		return nil, errors.WrapTransient(fmt.Errorf("status %d: %s", resp.StatusCode, string(body)), "PRSync", "fetchPRs", "GitHub API error")
+	}
+
+	var prs []*PullRequest
+	if err := json.NewDecoder(resp.Body).Decode(&prs); err != nil {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		return nil, errors.WrapInvalid(err, "PRSync", "fetchPRs", "decode GitHub API response")
+	}
+
+	// Fetch reviews for each PR if enabled
+	if g.config.SyncReviews {
+		for _, pr := range prs {
+			reviews, err := g.fetchPRReviews(ctx, pr.Number)
+			if err != nil {
+				g.logger.Warn("Failed to fetch reviews for PR", "pr_number", pr.Number, "error", err)
+				continue
+			}
+			pr.Reviews = reviews
+		}
+	}
+
+	return prs, nil
+}
+
+// fetchPRReviews fetches reviews for a specific PR.
+func (g *PRSync) fetchPRReviews(ctx context.Context, prNumber int) ([]PRReview, error) {
+	url := fmt.Sprintf("%s/repos/%s/%s/pulls/%d/reviews", g.config.GitHubAPIURL, g.config.Owner, g.config.Repo, prNumber)
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		return nil, errors.WrapTransient(err, "PRSync", "fetchPRReviews", "create HTTP request")
+	}
+
+	if g.config.GitHubToken != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", g.config.GitHubToken))
+	}
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+
+	resp, err := g.httpClient.Do(req)
+	if err != nil {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		return nil, fmt.Errorf("failed to fetch reviews: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		body, _ := io.ReadAll(resp.Body)
+		return nil, errors.WrapTransient(fmt.Errorf("status %d: %s", resp.StatusCode, string(body)), "PRSync", "fetchPRReviews", "GitHub API error")
+	}
+
+	var reviews []PRReview
+	if err := json.NewDecoder(resp.Body).Decode(&reviews); err != nil {
+		atomic.AddInt64(&g.apiCallErrors, 1)
+		return nil, fmt.Errorf("failed to decode reviews: %w", err)
+	}
+
+	return reviews, nil
+}
+
+// emitPREvent converts GitHub PR to entity and publishes event.
+func (g *PRSync) emitPREvent(pr *PullRequest) error {
+	// Convert to PREntity
+	prEntity := g.convertToPREntity(pr)
+
+	// Marshal to JSON
+	data, err := json.Marshal(prEntity)
+	if err != nil {
+		atomic.AddInt64(&g.publishErrors, 1)
+		return errors.WrapInvalid(err, "PRSync", "emitPREvent", "marshal PR entity")
+	}
+
+	// Publish to NATS using natsclient
+	conn := g.natsClient.GetConnection()
+	if err := conn.Publish(g.config.OutputSubject, data); err != nil {
+		atomic.AddInt64(&g.publishErrors, 1)
+		g.mu.Lock()
+		g.errorCount++
+		g.lastError = err.Error()
+		g.mu.Unlock()
+		return errors.WrapTransient(err, "PRSync", "emitPREvent", "publish to NATS")
+	}
+
+	return nil
+}
+
+// convertToPREntity converts GitHub PR to PREntity.
+func (g *PRSync) convertToPREntity(pr *PullRequest) *entity.PREntity {
+	entityID := fmt.Sprintf("org.semmem.github.prs.%d", pr.Number)
+
+	createdAt, _ := time.Parse(time.RFC3339, pr.CreatedAt)
+	updatedAt, _ := time.Parse(time.RFC3339, pr.UpdatedAt)
+
+	prEntity := &entity.PREntity{
+		EntityID:     entityID,
+		Type:         string(entity.TypePR),
+		Number:       pr.Number,
+		Title:        pr.Title,
+		State:        pr.State,
+		IsDraft:      pr.Draft,
+		Author:       pr.User.Login,
+		CreatedAt:    createdAt.Unix(),
+		UpdatedAt:    updatedAt.Unix(),
+		BaseBranch:   pr.Base.Ref,
+		HeadBranch:   pr.Head.Ref,
+		Additions:    pr.Additions,
+		Deletions:    pr.Deletions,
+		FilesChanged: pr.ChangedFiles,
+		Body:         pr.Body,
+		ExternalURL:  pr.HTMLURL,
+	}
+
+	// Handle merged state
+	if pr.MergedAt != nil && *pr.MergedAt != "" {
+		mergedAt, _ := time.Parse(time.RFC3339, *pr.MergedAt)
+		prEntity.MergedAt = mergedAt.Unix()
+	}
+
+	if pr.MergedBy != nil {
+		prEntity.MergedBy = pr.MergedBy.Login
+	}
+
+	// Extract labels
+	if len(pr.Labels) > 0 {
+		labels := make([]string, 0, len(pr.Labels))
+		for _, label := range pr.Labels {
+			labels = append(labels, label.Name)
+		}
+		prEntity.Labels = labels
+	}
+
+	// Count approvals
+	approvalCount := 0
+	for _, review := range pr.Reviews {
+		if review.State == "APPROVED" {
+			approvalCount++
+		}
+	}
+	prEntity.ApprovalCount = approvalCount
+
+	return prEntity
+}
+
+// getLastSync retrieves sync state from KV.
+func (g *PRSync) getLastSync(ctx context.Context, key string) (*PRSyncState, error) {
+	entry, err := g.kv.Get(ctx, key)
+	if err != nil {
+		if err == jetstream.ErrKeyNotFound {
+			return nil, nil // First sync
+		}
+		return nil, err
+	}
+
+	var state PRSyncState
+	if err := json.Unmarshal(entry.Value(), &state); err != nil {
+		return nil, err
+	}
+
+	return &state, nil
+}
+
+// saveLastSync saves sync state to KV.
+func (g *PRSync) saveLastSync(ctx context.Context, key string, state *PRSyncState) error {
+	data, err := json.Marshal(state)
+	if err != nil {
+		return err
+	}
+
+	_, err = g.kv.Put(ctx, key, data)
+	return err
+}
+
+// PullRequest represents a GitHub PR from the REST API.
+// Structure matches GitHub REST API v3 response.
+type PullRequest struct {
+	Number int    `json:"number"`
+	Title  string `json:"title"`
+	State  string `json:"state"`
+	Draft  bool   `json:"draft"`
+	User   struct {
+		Login string `json:"login"`
+		ID    int    `json:"id"`
+	} `json:"user"`
+	Labels []struct {
+		Name  string `json:"name"`
+		Color string `json:"color"`
+	} `json:"labels"`
+	Body      string  `json:"body"`
+	CreatedAt string  `json:"created_at"`
+	UpdatedAt string  `json:"updated_at"`
+	MergedAt  *string `json:"merged_at"`
+	MergedBy  *struct {
+		Login string `json:"login"`
+	} `json:"merged_by"`
+	Base struct {
+		Ref string `json:"ref"`
+		SHA string `json:"sha"`
+	} `json:"base"`
+	Head struct {
+		Ref string `json:"ref"`
+		SHA string `json:"sha"`
+	} `json:"head"`
+	Additions    int              `json:"additions"`
+	Deletions    int              `json:"deletions"`
+	ChangedFiles int              `json:"changed_files"`
+	HTMLURL      string           `json:"html_url"`
+	Reviews      []PRReview `json:"reviews"` // Fetched separately
+	ClosingIssuesReferences *struct {
+		Nodes []struct {
+			Number int    `json:"number"`
+			Title  string `json:"title"`
+		} `json:"nodes"`
+	} `json:"closingIssuesReferences"`
+}
+
+// PRReview represents a code review on a pull request.
+type PRReview struct {
+	ID    int    `json:"id"`
+	User  struct {
+		Login string `json:"login"`
+	} `json:"user"`
+	Body        string `json:"body"`
+	State       string `json:"state"` // APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED
+	SubmittedAt string `json:"submitted_at"`
+	HTMLURL     string `json:"html_url"`
+}
+
+// Meta returns component metadata.
+func (g *PRSync) Meta() component.Metadata {
+	return component.Metadata{
+		Name:        "pr_sync",
+		Type:        "input",
+		Description: "Syncs GitHub pull requests via REST API polling",
+		Version:     "1.0.0",
+	}
+}
+
+// InputPorts returns the input ports that this component consumes from.
+func (g *PRSync) InputPorts() []component.Port {
+	return []component.Port{} // No input ports - this is a source component
+}
+
+// OutputPorts returns the output ports that this component produces to.
+func (g *PRSync) OutputPorts() []component.Port {
+	return []component.Port{
+		{
+			Name:        "pr_events",
+			Direction:   component.DirectionOutput,
+			Required:    true,
+			Description: "GitHub PR sync events",
+			Config: component.NATSPort{
+				Subject: g.config.OutputSubject,
+			},
+		},
+	}
+}
+
+// Health returns the current health status of the component.
+func (g *PRSync) Health() component.HealthStatus {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
+	var uptime time.Duration
+	if !g.startTime.IsZero() {
+		uptime = time.Since(g.startTime)
+	}
+
+	return component.HealthStatus{
+		Healthy:    g.healthy,
+		LastCheck:  time.Now(),
+		ErrorCount: g.errorCount,
+		LastError:  g.lastError,
+		Uptime:     uptime,
+	}
+}
+
+// DataFlow returns metrics about message throughput and processing rates.
+func (g *PRSync) DataFlow() component.FlowMetrics {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
+	var messagesPerSecond float64
+	if !g.startTime.IsZero() {
+		elapsed := time.Since(g.startTime).Seconds()
+		if elapsed > 0 {
+			messagesPerSecond = float64(atomic.LoadInt64(&g.prsSynced)) / elapsed
+		}
+	}
+
+	return component.FlowMetrics{
+		MessagesPerSecond: messagesPerSecond,
+		BytesPerSecond:    0, // Not tracked
+		ErrorRate:         0, // Could calculate from errorCount
+		LastActivity:      time.Now(),
+	}
+}
